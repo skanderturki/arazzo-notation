@@ -1,0 +1,7 @@
+# downloaded corpus files: third-party content, fetched with corpus/fetch_corpus.py
+corpus/raw/
+__pycache__/
+*.pyc
+# LaTeX build files
+*.aux
+*.log

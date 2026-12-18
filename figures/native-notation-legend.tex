@@ -1,0 +1,154 @@
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.multipart,arrows.meta,positioning,calc,decorations.pathmorphing}
+
+% same helper macros as Fig. 1
+\newcommand{\ct}[1]{{\setlength{\fboxsep}{1pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{black!55}{black!6}{\fontsize{5.5}{6}\selectfont\ttfamily #1}}}
+\newcommand{\method}[1]{{\setlength{\fboxsep}{1.1pt}\colorbox{black!75}{\textcolor{white}{\fontsize{5}{6}\selectfont\sffamily\bfseries #1}}}}
+\newcommand{\outp}[1]{\textcolor{blue!60!black}{$\blacktriangleright$\,\texttt{#1}}}
+\newcommand{\badge}[2]{{\setlength{\fboxsep}{1pt}\setlength{\fboxrule}{0.5pt}\fcolorbox{#1}{white}{\fontsize{5.5}{6}\selectfont\sffamily\textcolor{#1}{#2}}}}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\tiny,
+  >={Stealth[length=1.8mm]},
+  stepbox/.style={rectangle split, rectangle split parts=2, draw=black!70, thick,
+                  rounded corners=2.5pt, text width=2.75cm, align=left, inner sep=2pt,
+                  rectangle split part fill={black!8,white}},
+  stepone/.style={draw=black!70, thick, rounded corners=2.5pt, text width=2.75cm,
+                  align=left, inner sep=2pt, fill=black!8},
+  start/.style={draw=black!70, thick, rounded corners=6pt, fill=black!4,
+                text width=2.75cm, align=left, inner sep=2.5pt},
+  ctrl/.style={->, thick, black!80},
+  fail/.style={->, thick, red!70!black, dashed},
+  data/.style={->, semithick, blue!60!black, densely dashed},
+  call/.style={->, thick, red!70!black, dotted},
+  lbl/.style={font=\sffamily\tiny, inner sep=1pt},
+  flbl/.style={lbl, text=red!70!black, fill=white},
+  dlbl/.style={lbl, text=blue!60!black, fill=white},
+  desc/.style={anchor=west, text width=4.15cm, align=left, font=\sffamily\scriptsize},
+  head/.style={anchor=west, font=\sffamily\small\bfseries},
+]
+
+% column origins: symbols centred at x = 1.6 (left) and 10.3 (right); text at 3.5 and 12.2
+\def\LS{1.6}  \def\LT{3.45}
+\def\RS{10.3} \def\RT{12.15}
+
+% =================== LEFT COLUMN ===================
+\node[head] at (-0.1,0) {Workflow and steps};
+
+% a  start node
+\node[start] at (\LS,-0.95) {\textbf{Start}\ \ workflowId\\inputs: \texttt{a}, \texttt{b}};
+\node[desc] at (\LT,-0.95) {Workflow start, with the workflow's inputs};
+
+% b  operation step
+\node[stepbox] at (\LS,-2.2) {\textbf{stepId}\hfill\method{GET}\,\texttt{/path}\nodepart{two}\ct{=}\ \texttt{\$statusCode == 200}};
+\node[desc] at (\LT,-2.2) {Step calling an API operation: header with step id, method and path; success criteria below};
+
+% c  workflow-call step
+\node[stepone, double, double distance=1.2pt] at (\LS,-3.45) {\textbf{stepId}\hfill$\Rightarrow$\,\texttt{otherWorkflow}};
+\node[desc] at (\LT,-3.45) {Step calling another workflow (double border)};
+
+% d  send / receive step
+\node[stepone] at (\LS,-4.5) {\textbf{stepId}\hfill\badge{black!70}{send\,$\rightarrow$}\ \texttt{channel}};
+\node[stepone] at (\LS,-5.15) {\textbf{stepId}\hfill\badge{black!70}{$\leftarrow$\,receive}\ \texttt{channel}};
+\node[desc] at (\LT,-4.82) {Asynchronous step (1.1) sending or receiving a message; correlation id in the footer};
+
+% e  workflow-level actions
+\node[start] at (\LS,-6.3) {\textbf{Start}\ \ workflowId\\[0.5pt]every step: \textcolor{red!70!black}{\badge{red!70!black}{$\circlearrowleft$ 3$\times$ 1\,s}}\ on 503};
+\node[desc] at (\LT,-6.3) {Actions and parameters for every step, listed once at the start; a step that overrides one shows its own};
+
+% ---- control flow ----
+\node[head] at (-0.1,-7.45) {Control flow};
+
+% f  default next step
+\draw[ctrl] (0.6,-8.25) -- (2.6,-8.25);
+\node[desc] at (\LT,-8.25) {Next step in document order (the default)};
+
+% g  conditional goto
+\draw[ctrl] (0.6,-9.05) -- node[lbl, above, fill=white] {[\texttt{criteria}]\ actionName} (2.6,-9.05);
+\node[desc] at (\LT,-9.05) {Success action: go to another step when its criteria hold};
+
+% h  success end
+\node[circle, draw=green!45!black, fill=green!15, very thick, minimum size=6.5mm, inner sep=0pt,
+      font=\sffamily\tiny\bfseries] (se) at (1.0,-10.05) {end};
+\node[right=1mm of se, lbl, align=left] {outputs:\\\texttt{x}, \texttt{y}};
+\node[desc] at (\LT,-10.05) {Successful end of the workflow, with its outputs};
+
+% i  dependsOn join (step level)
+\draw[ctrl] (0.8,-10.95) -- (1.3,-11.35);
+\draw[ctrl] (2.4,-10.95) -- (1.9,-11.35);
+\draw[line width=2.2pt, black!85] (1.0,-11.42) -- (2.2,-11.42);
+\draw[ctrl] (1.6,-11.42) -- (1.6,-11.85);
+\node[lbl, above] at (0.8,-10.95) {\texttt{s1}};
+\node[lbl, above] at (2.4,-10.95) {\texttt{s2}};
+\node[desc] at (\LT,-11.4) {Step waits for the listed steps (step \texttt{dependsOn}, 1.1)};
+
+% j  workflow dependency (overview level)
+\node[draw=black!70, thick, rounded corners=2pt, fill=black!4, font=\sffamily\tiny] (w1) at (0.75,-12.55) {workflowA};
+\node[draw=black!70, thick, rounded corners=2pt, fill=black!4, font=\sffamily\tiny] (w2) at (2.5,-12.55) {workflowB};
+\draw[->, semithick, black!70] (w1) -- node[lbl, above=0.5mm] {needs} (w2);
+\node[desc] at (\LT,-12.55) {Workflow dependency (\texttt{dependsOn}), drawn in the overview of all workflows};
+
+% =================== RIGHT COLUMN ===================
+\node[head] at (8.6,0) {Failure and retry};
+
+% k  named failure path
+\draw[fail] (9.3,-0.95) -- node[flbl, above] {actionName} (11.3,-0.95);
+\node[desc] at (\RT,-0.95) {Failure action: go to a step or end, by name};
+
+% l  default failure end
+\draw[fail] (9.3,-1.85) -- node[flbl, above] {default} (11.3,-1.85);
+\node[desc] at (\RT,-1.85) {Default end after an unhandled failure, made visible};
+
+% m  failure end
+\node[rectangle, draw=red!60!black, fill=red!10, very thick, minimum width=7.5mm, minimum height=6.5mm,
+      font=\sffamily\tiny\bfseries] at (10.3,-2.85) {end};
+\node[desc] at (\RT,-2.85) {Failure end of the workflow};
+
+% n  retry on the same step
+\node[stepone] (rs) at (\RS,-4.0) {\textbf{stepId}\hfill\badge{red!70!black}{$\circlearrowleft$ $\le$3$\times$ 2\,s}};
+\node[desc] at (\RT,-4.0) {Retry of the same step: limit and delay};
+
+% o  retry after running another step
+\node[stepone] (rt) at (\RS,-5.15) {\textbf{stepId}\hfill\badge{red!70!black}{$\circlearrowleft$ $\le$3$\times$}};
+\node[draw=black!70, thick, rounded corners=2pt, fill=black!8, font=\sffamily\tiny, inner sep=2pt] (rf) at (\RS,-6.25) {refreshToken};
+\coordinate (ra1) at ($(rt.south)+(-0.35,0)$);
+\coordinate (ra2) at ($(rt.south)+(0.35,0)$);
+\coordinate (rb1) at (ra1 |- rf.north);
+\coordinate (rb2) at (ra2 |- rf.north);
+\draw[call] (ra1) -- node[flbl, anchor=east, xshift=-0.5mm] {1. run} (rb1);
+\draw[call] (rb2) -- node[flbl, anchor=west, xshift=0.5mm] {2. retry} (ra2);
+\node[desc] at (\RT,-5.7) {Retry after first running another step or workflow (dotted: there and back)};
+
+% p  timeout
+\node[stepone] at (\RS,-6.95) {\textbf{stepId}\hfill\badge{black!70}{\raisebox{-0.2ex}{\tikz{\draw[semithick] (0,0) circle (1.6pt); \draw[semithick] (0,0) -- (0,1.2pt); \draw[semithick] (0,0) -- (0.9pt,0);}} 6\,s}};
+\node[desc] at (\RT,-6.95) {Step timeout (1.1); the step fails when it expires};
+
+% ---- data ----
+\node[head] at (8.6,-7.9) {Data};
+
+% q  value passed
+\draw[data] (9.3,-8.7) -- node[dlbl, above=0.6mm] {\texttt{token} $\to$ \texttt{Authorization}} (11.3,-8.7);
+\node[desc] at (\RT,-8.7) {Value passed from an output or input to a later step};
+
+% r  step output and extension mark
+\node[anchor=center, font=\sffamily\scriptsize] at (\RS,-9.55) {\outp{token}\qquad\outp{csrf}\textsuperscript{\,ext}};
+\node[desc] at (\RT,-9.55) {Step output; \textsuperscript{ext} marks a value set by a tool extension};
+
+% s  parameters to a target workflow
+\draw[ctrl] (9.3,-10.45) -- node[lbl, above, fill=white] {\texttt{id} $\leftarrow$ \texttt{\$inputs.id}} (11.3,-10.45);
+\node[desc] at (\RT,-10.45) {Parameters passed with a transfer to another workflow (1.1)};
+
+% ---- criteria ----
+\node[head] at (8.6,-11.45) {Success criteria};
+
+\node[anchor=center, font=\sffamily\scriptsize] at (\RS,-12.35) {\ct{=}\ \ \ct{.*}\ \ \ct{\$.}\ \ \ct{/}};
+\node[desc] at (\RT,-12.35) {Criterion type: simple, regex, JSONPath, XPath; all criteria of a step must hold};
+
+\end{tikzpicture}
+\end{document}

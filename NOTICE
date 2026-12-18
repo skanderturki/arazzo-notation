@@ -1,0 +1,13 @@
+arazzo-notation
+Copyright 2026 Skander Turki
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes the following third-party material, also under the Apache License, Version 2.0:
+
+- prototype/schemas/arazzo-1.0-2025-10-15.json and prototype/schemas/arazzo-1.1-2026-04-15.json:
+  the official JSON Schemas of the Arazzo Specification, published by the OpenAPI Initiative,
+  a Linux Foundation Collaborative Project (https://github.com/OAI/spec.openapis.org).
+
+- prototype/tests/bnpl.arazzo.yaml: the "buy now, pay later" example of the Arazzo Specification
+  repository of the OpenAPI Initiative (https://github.com/OAI/Arazzo-Specification).

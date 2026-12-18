@@ -1,0 +1,55 @@
+{
+ "stages": {
+  "excluded: invalid against official schema": 28,
+  "excluded: test fixture": 124,
+  "included": 99,
+  "excluded: duplicate": 5,
+  "candidates": 256
+ },
+ "versions": {
+  "1.0": 78,
+  "1.1": 21
+ },
+ "repositories": 26,
+ "workflows": 167,
+ "steps": 429,
+ "native_roundtrip": {
+  "identical": 99
+ },
+ "uml_roundtrip": {
+  "identical": 97,
+  "equivalent": 2
+ },
+ "uml_equivalent_reasons": {
+  "empty field dropped": 2
+ },
+ "construct_usage_documents": {
+  "step calls operation": 98,
+  "success criteria": 84,
+  "step outputs": 77,
+  "workflow outputs": 74,
+  "onSuccess goto": 25,
+  "onSuccess end": 23,
+  "non-simple criterion": 16,
+  "step calls workflow": 10,
+  "workflow-level parameters": 6,
+  "onFailure end": 6,
+  "onFailure goto": 5,
+  "reusable reference": 5,
+  "async step (1.1)": 5,
+  "onFailure retry": 4,
+  "timeout (1.1)": 3,
+  "step dependsOn (1.1)": 3,
+  "workflow-level actions": 3,
+  "workflow dependsOn": 1
+ },
+ "size_totals": {
+  "native_nodes": 938,
+  "native_edges": 1551,
+  "uml_nodes": 3084,
+  "uml_edges": 2255
+ },
+ "uml_to_native_node_ratio": 3.29,
+ "uml_to_native_edge_ratio": 1.45,
+ "median_steps_per_workflow": 2
+}

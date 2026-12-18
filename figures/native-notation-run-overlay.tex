@@ -1,0 +1,114 @@
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.multipart,arrows.meta,positioning,calc}
+
+% same helpers as Fig. 2
+\newcommand{\ct}[1]{{\setlength{\fboxsep}{1pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{black!55}{black!6}{\fontsize{5.5}{6}\selectfont\ttfamily #1}}}
+\newcommand{\method}[1]{{\setlength{\fboxsep}{1.3pt}\colorbox{black!75}{\textcolor{white}{\fontsize{5.5}{6}\selectfont\sffamily\bfseries #1}}}}
+\newcommand{\outp}[1]{\textcolor{blue!60!black}{$\blacktriangleright$\,\texttt{#1}}}
+% overlay marks
+\newcommand{\pass}{\textcolor{green!45!black}{\boldmath$\checkmark$}}
+\newcommand{\fail}{\textcolor{red!70!black}{\boldmath$\times$}}
+\newcommand{\actual}[1]{\textcolor{red!70!black}{\fontsize{5.5}{6}\selectfont\ (actual: \texttt{#1})}}
+
+\colorlet{okc}{green!45!black}
+\colorlet{badc}{red!70!black}
+\colorlet{fade}{black!30}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >={Stealth[length=2.2mm]},
+  step/.style={rectangle split, rectangle split parts=#1, draw=black!70, thick,
+               rounded corners=3pt, text width=5.9cm, align=left, inner sep=3pt,
+               rectangle split part fill={black!8,white,white}},
+  start/.style={draw=black!70, thick, rounded corners=8pt, fill=black!4,
+                text width=5.9cm, align=left, inner sep=4pt},
+  % run overlay states
+  passed/.style={draw=okc, very thick, rectangle split part fill={green!12,white,white}},
+  failed/.style={draw=badc, very thick, rectangle split part fill={red!12,white,white}},
+  notreached/.style={draw=fade, dashed, text=black!40, rectangle split part fill={black!3,white,white}},
+  ctrl/.style={->, thick, black!80},
+  fail/.style={->, thick, red!70!black, dashed},
+  data/.style={->, semithick, blue!60!black, densely dashed},
+  taken/.style={line width=1.6pt},
+  faded/.style={opacity=0.3},
+  lbl/.style={font=\sffamily\tiny, inner sep=1pt},
+  flbl/.style={lbl, text=red!70!black, fill=white},
+  dlbl/.style={lbl, text=blue!60!black, fill=white},
+  order/.style={circle, fill=black!80, text=white, font=\sffamily\tiny\bfseries,
+                minimum size=3.6mm, inner sep=0pt},
+]
+
+% ---------- nodes ----------
+\node[start, draw=okc, very thick] (start) at (0,0)
+  {\textbf{Start}\quad loginAndOpenDashboard\\[1pt]
+   inputs: \texttt{username}, \texttt{password}};
+
+\node[step=3, passed, below=7mm of start] (s1)
+  {\textbf{getLoginPage}\hfill\method{GET}\,\texttt{/login}
+   \nodepart{two}\pass\ \ct{=}\ \texttt{\$statusCode == 200}
+   \nodepart{three}\outp{csrfToken}\textsuperscript{\,ext}};
+\node[order] at (s1.north east) {1};
+
+\node[step=3, failed, below=12mm of s1] (s2)
+  {\textbf{submitLogin}\hfill\method{POST}\,\texttt{/login}
+   \nodepart{two}\pass\ \ct{=}\ \texttt{\$statusCode == 302}\\[1pt]
+                 \fail\ \ct{.*}\ \texttt{\$response.header.Location} matches \texttt{/\$}\\
+                 \hspace*{6.5mm}\actual{/login?error}
+   \nodepart{three}form body: \texttt{username}, \texttt{password}, \texttt{\_csrf}};
+\node[order] at (s2.north east) {2};
+
+\node[step=2, notreached, below=7mm of s2] (s3)
+  {\textbf{openDashboard}\hfill\textcolor{black!40}{GET \texttt{/dashboard}}
+   \nodepart{two}\color{black!40}\fcolorbox{black!30}{black!3}{\fontsize{5.5}{6}\selectfont\ttfamily =}\ \texttt{\$statusCode == 200}\hfill\textit{not reached}};
+
+% success end: not reached (empty)
+\node[circle, draw=green!45!black, very thick, minimum size=8mm, faded,
+      inner sep=0pt, below=7mm of s3, font=\sffamily\tiny\bfseries] (succ) {end};
+\node[right=1mm of succ, lbl, text=green!35!black, faded] {success};
+
+% failure end: reached (filled)
+\node[rectangle, draw=red!60!black, fill=red!65!black, text=white, very thick, minimum width=9mm,
+      minimum height=8mm, font=\sffamily\tiny\bfseries]
+      (failend) at ($(s2.east)+(2.2,0)$) {end};
+\node[right=1mm of failend, lbl, text=red!60!black, align=left] {failure\\\textbf{reached}};
+
+% ---------- control flow ----------
+\draw[ctrl, taken] (start) -- (s1);
+\draw[ctrl, taken] (s1) -- (s2);
+\draw[ctrl, faded] (s2) -- (s3);
+\draw[ctrl, faded] (s3) -- (succ);
+
+% ---------- failure paths ----------
+\draw[fail, faded] (s1.east) to[out=0, in=100] node[flbl, pos=0.18, above] {default} (failend.north);
+\draw[fail, taken] (s2.east) -- node[flbl, above, pos=0.45, font=\sffamily\tiny\bfseries] {stopIfLoginFailed} (failend.west);
+\draw[fail, faded] (s3.east) to[out=0, in=-100] node[flbl, pos=0.18, below] {default} (failend.south);
+
+% ---------- data flow with the values it carried ----------
+\coordinate (inA) at ([yshift=0.9mm]s2.three west);
+\coordinate (inB) at ([yshift=-0.9mm]s2.three west);
+\draw[data] (start.west) -- ++(-1.05,0) coordinate (cA) |- (inB);
+\node[dlbl, rotate=90, anchor=south, align=center] at ($(cA)!0.5!(cA|-inB)$)
+  {\texttt{username} = \texttt{student1}, \texttt{password} = [secret, 9 chars]};
+\draw[data] (s1.three west) -- ++(-0.45,0) coordinate (cB) |- (inA);
+\node[dlbl, rotate=90, anchor=south] at ($(cB)!0.5!(cB|-inA)$) {\texttt{csrfToken} = [secret, 36 chars]};
+
+% ---------- overlay legend ----------
+\node[draw=black!40, rounded corners=2pt, inner sep=4pt, align=left, anchor=west,
+      font=\sffamily\tiny] at ($(succ.east)+(1.5,0.2)$) {%
+  \textbf{Run overlay}\\[2pt]
+  \tikz[baseline=-0.5ex]\draw[okc, very thick, rounded corners=1pt] (0,-0.08) rectangle (0.5,0.12);\ passed\quad
+  \tikz[baseline=-0.5ex]\draw[badc, very thick, rounded corners=1pt] (0,-0.08) rectangle (0.5,0.12);\ failed\quad
+  \tikz[baseline=-0.5ex]\draw[fade, dashed, rounded corners=1pt] (0,-0.08) rectangle (0.5,0.12);\ not reached\\[3pt]
+  \tikz[baseline=-0.5ex]\draw[ctrl, line width=1.6pt] (0,0) -- (0.55,0);\ path taken\quad
+  \tikz[baseline=-0.5ex]\draw[ctrl, opacity=0.3] (0,0) -- (0.55,0);\ path not taken\\[3pt]
+  \pass\,/\,\fail\ criterion held / failed\quad
+  \tikz[baseline=-0.5ex]\node[order]{1};\ execution order};
+
+\end{tikzpicture}
+\end{document}

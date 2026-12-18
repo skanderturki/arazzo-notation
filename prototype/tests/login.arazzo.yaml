@@ -1,0 +1,35 @@
+arazzo: 1.1.0
+info: {title: lab16 login, version: 1.0.0}
+sourceDescriptions:
+  - {name: lab16, url: ./lab16-openapi.yaml, type: openapi}
+workflows:
+  - workflowId: loginAndOpenDashboard
+    inputs:
+      type: object
+      properties:
+        username: {type: string}
+        password: {type: string}
+    steps:
+      - stepId: getLoginPage
+        operationId: getLoginPage
+        successCriteria:
+          - condition: $statusCode == 200
+        outputs:
+          csrfToken: $response.body
+      - stepId: submitLogin
+        operationId: submitLogin
+        requestBody:
+          contentType: application/x-www-form-urlencoded
+          payload:
+            username: $inputs.username
+            password: $inputs.password
+            _csrf: $steps.getLoginPage.outputs.csrfToken
+        successCriteria:
+          - condition: $statusCode == 302
+          - {context: $response.header.Location, condition: '/$', type: regex}
+        onFailure:
+          - {name: stopIfLoginFailed, type: end}
+      - stepId: openDashboard
+        operationId: getDashboard
+        successCriteria:
+          - condition: $statusCode == 200

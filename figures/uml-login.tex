@@ -1,0 +1,92 @@
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc}
+
+\newcommand{\st}[1]{{\fontsize{6}{7}\selectfont\guillemotleft #1\guillemotright}}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >={Stealth[length=2.2mm]},
+  action/.style={draw=black!80, thick, rounded corners=6pt, minimum width=4.6cm,
+                 minimum height=1.25cm, align=center, fill=white},
+  decision/.style={diamond, draw=black!80, thick, aspect=1.4, inner sep=2.2pt, fill=white},
+  pin/.style={draw=black!80, thick, fill=white, minimum size=2.6mm, inner sep=0pt},
+  param/.style={draw=black!80, thick, fill=white, minimum width=1.55cm, minimum height=0.55cm,
+                font=\ttfamily\tiny},
+  flow/.style={->, thick, black!85},
+  oflow/.style={->, semithick, black!85},
+  guard/.style={font=\ttfamily\tiny, inner sep=1pt, fill=white},
+  plbl/.style={font=\ttfamily\tiny, inner sep=0.5pt},
+]
+
+% ---------- nodes ----------
+\node[circle, fill=black, minimum size=3.2mm, inner sep=0pt] (init) at (0,0) {};
+
+\node[action] (a1) at (0,-1.55)
+  {\st{ArazzoStep}\\[1pt]\textbf{getLoginPage}\\[1pt]\texttt{GET /login}};
+\node[decision] (d1) at (0,-3.15) {};
+
+\node[action, minimum height=1.55cm] (a2) at (0,-5.0)
+  {\st{ArazzoStep}\\[1pt]\textbf{submitLogin}\\[1pt]\texttt{POST /login}};
+\node[decision] (d2) at (0,-7.0) {};
+
+\node[action] (a3) at (0,-8.85)
+  {\st{ArazzoStep}\\[1pt]\textbf{openDashboard}\\[1pt]\texttt{GET /dashboard}};
+\node[decision] (d3) at (0,-10.45) {};
+
+% success final node
+\node[circle, draw=black!85, thick, minimum size=4.2mm, inner sep=0pt] (fin) at (0,-11.85) {};
+\node[circle, fill=black, minimum size=2.4mm, inner sep=0pt] at (fin) {};
+
+% failure final node
+\node[circle, draw=black!85, thick, minimum size=4.2mm, inner sep=0pt] (ffin) at (4.1,-7.0) {};
+\node[circle, fill=black, minimum size=2.4mm, inner sep=0pt] at (ffin) {};
+\node[right=0.8mm of ffin, font=\sffamily\tiny] {\st{failure}};
+
+% ---------- pins (labels inside the action, next to the pin) ----------
+\node[pin] (p1out) at ([xshift=6mm]a1.south west) {};
+\node[plbl, anchor=north west] at ([xshift=0.6mm,yshift=-0.4mm]p1out.south east) {csrfToken \{ext\}};
+
+\node[pin] (p2c) at ([yshift=4.3mm]a2.west) {};
+\node[pin] (p2u) at (a2.west) {};
+\node[pin] (p2p) at ([yshift=-4.3mm]a2.west) {};
+\node[plbl, anchor=west] at ([xshift=0.8mm]p2c.east) {\_csrf};
+\node[plbl, anchor=west] at ([xshift=0.8mm]p2u.east) {username};
+\node[plbl, anchor=west] at ([xshift=0.8mm]p2p.east) {password};
+
+% ---------- activity frame and parameter nodes ----------
+\coordinate (fr-nw) at (-5.2,1.15);
+\coordinate (fr-se) at (5.6,-12.55);
+\draw[thick, black!80] (fr-nw) rectangle (fr-se);
+\node[anchor=north west, inner sep=2.5pt, font=\sffamily\tiny] (fname) at (fr-nw)
+  {\textbf{act}\ \st{ArazzoWorkflow}\ loginAndOpenDashboard};
+\draw[black!80] (fname.south west) -- (fname.south east) -- ++(0.15,0.15) |- (fname.north east);
+
+\node[param] (pu) at (-5.2,-0.45) {username};
+\node[param] (pp) at (-5.2,-1.25) {password};
+
+% ---------- control flows ----------
+\draw[flow] (init) -- (a1);
+\draw[flow] (a1) -- (d1);
+\draw[flow] (d1) -- node[guard, right=1mm, pos=0.45] {[\$statusCode == 200]} (a2);
+\draw[flow] (a2) -- (d2);
+\draw[flow] (d2) -- node[guard, right=1mm, pos=0.4, align=left]
+      {[\$statusCode == 302 and\\ \ \$response.header.Location matches '/\$']} (a3);
+\draw[flow] (a3) -- (d3);
+\draw[flow] (d3) -- node[guard, right=1mm, pos=0.45] {[\$statusCode == 200]} (fin);
+
+% failure paths ([else] branches)
+\draw[flow] (d1.east) -| node[guard, above, pos=0.18] {[else]} (ffin.north);
+\draw[flow] (d2.east) -- node[guard, above, pos=0.5, align=center] {stopIfLoginFailed\\{}[else]} (ffin.west);
+\draw[flow] (d3.east) -| node[guard, below, pos=0.18] {[else]} (ffin.south);
+
+% ---------- object flows ----------
+\draw[oflow] (pu.east) -- (-3.6,-0.45) |- (p2u.west);
+\draw[oflow] (pp.east) -- (-4.0,-1.25) |- (p2p.west);
+\draw[oflow] (p1out.south) |- (-3.05,-2.6) |- (p2c.west);
+
+\end{tikzpicture}
+\end{document}

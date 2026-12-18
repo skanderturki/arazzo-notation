@@ -1,0 +1,89 @@
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.multipart,arrows.meta,positioning,calc}
+
+% criterion type icon and HTTP method badge (plain boxes, no nested tikz)
+\newcommand{\ct}[1]{{\setlength{\fboxsep}{1pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{black!55}{black!6}{\fontsize{5.5}{6}\selectfont\ttfamily #1}}}
+\newcommand{\method}[1]{{\setlength{\fboxsep}{1.3pt}\colorbox{black!75}{\textcolor{white}{\fontsize{5.5}{6}\selectfont\sffamily\bfseries #1}}}}
+\newcommand{\outp}[1]{\textcolor{blue!60!black}{$\blacktriangleright$\,\texttt{#1}}}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >={Stealth[length=2.2mm]},
+  step/.style={rectangle split, rectangle split parts=#1, draw=black!70, thick,
+               rounded corners=3pt, text width=5.3cm, align=left, inner sep=3pt,
+               rectangle split part fill={black!8,white,white}},
+  start/.style={draw=black!70, thick, rounded corners=8pt, fill=black!4,
+                text width=5.3cm, align=left, inner sep=4pt},
+  ctrl/.style={->, thick, black!80},
+  fail/.style={->, thick, red!70!black, dashed},
+  data/.style={->, semithick, blue!60!black, densely dashed},
+  lbl/.style={font=\sffamily\tiny, inner sep=1pt},
+  flbl/.style={lbl, text=red!70!black, fill=white},
+  dlbl/.style={lbl, text=blue!60!black, fill=white},
+]
+
+% ---------- nodes ----------
+\node[start] (start) at (0,0)
+  {\textbf{Start}\quad loginAndOpenDashboard\\[1pt]
+   inputs: \texttt{username}, \texttt{password}};
+
+\node[step=3, below=7mm of start] (s1)
+  {\textbf{getLoginPage}\hfill\method{GET}\,\texttt{/login}
+   \nodepart{two}\ct{=}\ \texttt{\$statusCode == 200}
+   \nodepart{three}\outp{csrfToken}\textsuperscript{\,ext}};
+
+\node[step=3, below=12mm of s1] (s2)
+  {\textbf{submitLogin}\hfill\method{POST}\,\texttt{/login}
+   \nodepart{two}\ct{=}\ \texttt{\$statusCode == 302}\\[1pt]
+                 \ct{.*}\ \texttt{\$response.header.Location} matches \texttt{/\$}
+   \nodepart{three}form body: \texttt{username}, \texttt{password}, \texttt{\_csrf}};
+
+\node[step=2, below=7mm of s2] (s3)
+  {\textbf{openDashboard}\hfill\method{GET}\,\texttt{/dashboard}
+   \nodepart{two}\ct{=}\ \texttt{\$statusCode == 200}};
+
+\node[circle, draw=green!45!black, fill=green!15, very thick, minimum size=8mm,
+      inner sep=0pt, below=7mm of s3, font=\sffamily\tiny\bfseries] (succ) {end};
+\node[right=1mm of succ, lbl, text=green!35!black] {success};
+
+\node[rectangle, draw=red!60!black, fill=red!10, very thick, minimum width=9mm,
+      minimum height=8mm, font=\sffamily\tiny\bfseries]
+      (failend) at ($(s2.east)+(2.2,0)$) {end};
+\node[right=1mm of failend, lbl, text=red!60!black] {failure};
+
+% ---------- control flow ----------
+\draw[ctrl] (start) -- (s1);
+\draw[ctrl] (s1) -- (s2);
+\draw[ctrl] (s2) -- (s3);
+\draw[ctrl] (s3) -- (succ);
+
+% ---------- failure paths ----------
+\draw[fail] (s1.east) to[out=0, in=100] node[flbl, pos=0.18, above] {default} (failend.north);
+\draw[fail] (s2.east) -- node[flbl, above, pos=0.45] {stopIfLoginFailed} (failend.west);
+\draw[fail] (s3.east) to[out=0, in=-100] node[flbl, pos=0.18, below] {default} (failend.south);
+
+% ---------- data flow (enters the form body of submitLogin) ----------
+\coordinate (inA) at ([yshift=0.9mm]s2.three west);
+\coordinate (inB) at ([yshift=-0.9mm]s2.three west);
+\draw[data] (start.west) -- ++(-1.05,0) coordinate (cA) |- (inB);
+\node[dlbl, rotate=90, anchor=south] at ($(cA)!0.5!(cA|-inB)$) {\texttt{username}, \texttt{password}};
+\draw[data] (s1.three west) -- ++(-0.45,0) coordinate (cB) |- (inA);
+\node[dlbl, rotate=90, anchor=south] at ($(cB)!0.5!(cB|-inA)$) {\texttt{csrfToken} $\to$ \texttt{\_csrf}};
+
+% ---------- legend ----------
+\node[draw=black!40, rounded corners=2pt, inner sep=4pt, align=left, anchor=west,
+      font=\sffamily\tiny] at ($(succ.east)+(1.5,0.1)$) {%
+  \tikz[baseline=-0.5ex]\draw[ctrl] (0,0) -- (0.55,0);\ next step (default order)\\[2pt]
+  \tikz[baseline=-0.5ex]\draw[fail] (0,0) -- (0.55,0);\ failure path: named action or default end\\[2pt]
+  \tikz[baseline=-0.5ex]\draw[data] (0,0) -- (0.55,0);\ value passed between steps\\[2pt]
+  \ct{=}\ simple condition\qquad \ct{.*}\ regex condition\\[2pt]
+  \outp{x}\ step output\qquad \textsuperscript{ext}\ value set by a tool extension};
+
+\end{tikzpicture}
+\end{document}

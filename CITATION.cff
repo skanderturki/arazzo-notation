@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software or data, please cite it as below."
+title: "arazzo-notation: a native notation and a UML mapping for Arazzo API workflows"
+type: software
+authors:
+  - family-names: Turki
+    given-names: Skander
+    affiliation: Prince Sultan University
+repository-code: "https://github.com/skanderturki/arazzo-notation"
+license: Apache-2.0
+date-released: "2026-12-18"
+keywords:
+  - Arazzo
+  - OpenAPI
+  - API workflows
+  - visual notation
+  - UML activity diagrams
+  - model-to-text transformation
